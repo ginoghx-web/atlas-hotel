@@ -1,0 +1,7 @@
+# 工程协作
+
+- 先读 docs/ATLAS.md，再按当前工单确定范围。原始附件逐字保留，模型变动记录在 docs/SIMULATION.md 和 docs/CHANGELOG.md。
+- 每张工单独立分支，提交审查，保留历史。未经授权不部署、不合并 main、不开始下一阶段。
+- 使用 Node 24、npm 和严格模式 TypeScript。核心标识符用英文，开发文档用中文。核心不得读取系统时钟、Math.random、DOM、文件或网络。
+- 经济参数放在 src/config.ts，金额统一使用整数分，市场数据明确区分事实与假设。预测不接收正式种子、世界或未来结果。各方案按种子、日期和客群配对。
+- 变更后运行 npm run check 和 npm test。模型变动另跑 npm run --silent experiment，说明统计变化与原因。不得按方案名称加分或为通过测试篡改结果。
