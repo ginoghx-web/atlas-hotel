@@ -1,5 +1,11 @@
-import { chengdu, plans, type Plan, type Rules } from "./config.ts";
-import { calendar, demandFor, type Stream } from "./calendar.ts";
+import {
+  chengdu,
+  plans,
+  validateRules,
+  type Plan,
+  type Rules,
+} from "./config.ts";
+import { demandFor, type Stream } from "./calendar.ts";
 import {
   clearMarket,
   offer,
@@ -15,41 +21,13 @@ export function createWorld(
   rules: Rules = chengdu,
   stream: Stream = "actual",
 ) {
-  const { construction: c, player } = rules;
+  validateRules(rules);
+  const c = rules.construction;
   if (!plans.includes(plan) || !Number.isSafeInteger(seed))
     throw new RangeError("plan or seed");
-  if (calendar(rules.start, 0).date !== rules.start)
-    throw new RangeError("start date");
-  const hotels = [player, ...rules.rivals];
-  const money = [
-    rules.openingCash,
-    c.perRoom,
-    ...Object.values(rules.costs),
-    rules.pricing.premium,
-    ...hotels.map((h) => h.rate),
-  ];
-  if (
-    money.some((v) => !Number.isSafeInteger(v) || v < 0) ||
-    hotels.some((h) => h.rate === 0)
-  )
-    throw new RangeError("integer fen required");
-  if (
-    new Set(hotels.map((h) => h.id)).size !== hotels.length ||
-    hotels.some((h) => !Number.isSafeInteger(h.rooms) || h.rooms <= 0)
-  )
-    throw new RangeError("invalid hotels");
+  if (stream !== "actual" && stream !== "forecast")
+    throw new RangeError("stream");
   const rooms = c.rooms[plan];
-  if (
-    !Number.isInteger(rooms) ||
-    rooms < 0 ||
-    rooms >= player.rooms ||
-    !Number.isSafeInteger(c.setupDays) ||
-    c.setupDays < 0 ||
-    !Number.isSafeInteger(c.roomsPerDay) ||
-    c.roomsPerDay <= 0 ||
-    rules.choice.outside <= 0
-  )
-    throw new RangeError("inventory or choice");
   const duration = rooms ? c.setupDays + Math.ceil(rooms / c.roomsPerDay) : 0;
   return {
     version: 1,
@@ -71,6 +49,41 @@ export function save(world: World) {
 export function restore(json: string): World {
   const w = JSON.parse(json) as World;
   if (w.version !== 1) throw new Error("unsupported version");
+  const expected = createWorld(w.plan, w.seed, w.rules, w.stream);
+  if (
+    !Number.isSafeInteger(w.day) ||
+    w.day < 0 ||
+    !Number.isSafeInteger(w.cash) ||
+    w.rooms !== expected.rooms ||
+    w.duration !== expected.duration
+  )
+    throw new RangeError(
+      "state: invalid day, cash, construction rooms or duration",
+    );
+  if (
+    !w.previous ||
+    typeof w.previous !== "object" ||
+    Array.isArray(w.previous)
+  )
+    throw new RangeError("state.previous: expected bulletin");
+  const ids =
+    w.day === 0 ? [] : [w.rules.player, ...w.rules.rivals].map((h) => h.id);
+  if (Object.keys(w.previous).length !== ids.length)
+    throw new RangeError("state.previous: invalid hotels");
+  for (const id of ids) {
+    const signal = Object.hasOwn(w.previous, id) ? w.previous[id] : undefined;
+    if (
+      !signal ||
+      !Number.isFinite(signal.occupancy) ||
+      signal.occupancy < 0 ||
+      signal.occupancy > 1 ||
+      !Number.isSafeInteger(signal.quote) ||
+      signal.quote <= 0
+    )
+      throw new RangeError(
+        "state.previous: invalid quote or occupancy for " + id,
+      );
+  }
   return w;
 }
 

@@ -1,4 +1,10 @@
-import { chengdu, plans, type Plan, type Rules } from "./config.ts";
+import {
+  chengdu,
+  plans,
+  validateRules,
+  type Plan,
+  type Rules,
+} from "./config.ts";
 import type { Stream } from "./calendar.ts";
 import { createWorld, run, type Event } from "./world.ts";
 
@@ -91,7 +97,7 @@ export function stats(values: number[]) {
   };
 }
 
-export function batch(
+function samplePanel(
   seeds: number[],
   r = chengdu,
   days = r.horizon,
@@ -99,7 +105,12 @@ export function batch(
 ) {
   if (!seeds.length || new Set(seeds).size !== seeds.length)
     throw new RangeError("distinct seeds required");
-  const panel = seeds.map((seed) => compare(seed, r, days, stream));
+  return seeds.map((seed) => compare(seed, r, days, stream));
+}
+
+type Panel = ReturnType<typeof samplePanel>;
+
+function summarizePanel(panel: Panel) {
   const tops = panel.map((row) => {
     const best = Math.max(...row.map((x) => x.cashFlow));
     return row.filter((x) => x.cashFlow === best);
@@ -112,7 +123,7 @@ export function batch(
     );
     return {
       plan,
-      winRate: wins / seeds.length,
+      winRate: wins / panel.length,
       cashFlow: stats(samples.map((x) => x.cashFlow)),
       incremental: stats(samples.map((x) => x.incremental)),
       profit: stats(samples.map((x) => x.profit)),
@@ -124,8 +135,72 @@ export function batch(
   });
 }
 
+// 日常预测允许任意合法样本量；正式报告的置信区间只针对预注册的 100 个种子。
+export function batch(
+  seeds: number[],
+  r = chengdu,
+  days = r.horizon,
+  stream: Stream = "actual",
+) {
+  return summarizePanel(samplePanel(seeds, r, days, stream));
+}
+
+const formalSampleSize = 100;
+const tCritical99 = 1.9842169515; // Student t(99), 双侧 95% 区间使用 97.5% 分位数。
+
+export function pairedMean100(differences: readonly number[]) {
+  if (
+    differences.length !== formalSampleSize ||
+    differences.some((d) => !Number.isSafeInteger(d))
+  )
+    throw new RangeError(
+      "pairedMean100 needs 100 safe-integer differences in fen",
+    );
+  const n = differences.length;
+  const center = differences[0]!;
+  const mean =
+    center + differences.reduce((acc, d) => acc + (d - center) / n, 0);
+  const sd = Math.sqrt(
+    differences.reduce((acc, d) => acc + (d - mean) ** 2, 0) / (n - 1),
+  );
+  const se = sd / Math.sqrt(n);
+  const margin = tCritical99 * se;
+  return { n, mean, sd, se, ci95: [mean - margin, mean + margin] as const };
+}
+
+// 所有方案和配对差值来自同一张 seed×plan 面板，不减两组独立样本的均值。
+export function report100(seeds: number[], r: Rules, days = r.horizon) {
+  if (seeds.length !== formalSampleSize)
+    throw new RangeError("report100 requires 100 distinct seeds");
+  const panel = samplePanel(seeds, r, days, "actual");
+  const pairs = [
+    [1, 0],
+    [2, 0],
+    [2, 1],
+  ] as const;
+  const differences = pairs.map(([i, j]) => ({
+    from: plans[j],
+    to: plans[i],
+    ...pairedMean100(panel.map((row) => row[i]!.cashFlow - row[j]!.cashFlow)),
+  }));
+  return { plans: summarizePanel(panel), differences };
+}
+
+// 声明式试验梯度 20% / 50% / 80%，不是对原三市场的调参。
+// 两类客群独立抽样；350 是基础日总量，不强行重标化某个种子的实际需求。
+export function fixed350Markets() {
+  const mix = (business: number): Rules => {
+    const r = structuredClone(chengdu);
+    r.demand.business.weekday = r.demand.business.weekend = business;
+    r.demand.leisure.weekday = r.demand.leisure.weekend = 350 - business;
+    return r;
+  };
+  return { leisure: mix(70), mixed: mix(175), business: mix(280) };
+}
+
 // 只接收公开初始参数与预测编号。正式种子仅在执行阶段传入。
 export function forecast(r: Rules = chengdu, days = r.horizon, firstSeed = 1) {
+  validateRules(r);
   const { samples, riskWeight } = r.forecast;
   if (!(riskWeight >= 0 && riskWeight <= 1))
     throw new RangeError("risk weight");
