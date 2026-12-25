@@ -9,7 +9,8 @@
     "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true,
     "types": ["node"],
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
-  "include": ["src", "scripts", "tests"]
+  "include": ["src", "scripts", "tests", "web", "vite.config.ts"]
 }
