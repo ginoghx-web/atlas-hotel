@@ -42,3 +42,15 @@ test("reset with same seed is repeatable; same forecast seed is independent of a
   expect(newDesk("standard", outlook, 2).outlook).toEqual(draft().outlook);
   expect(() => newDesk("leisure", outlook)).toThrow();
 });
+
+test("确认后保留当时的预测快照", () => {
+  const draftB = selectPlan(draft(), "B");
+  const locked = approve(draftB);
+  draftB.outlook.options[1]!.cashFlow.mean = 0;
+  expect(report(advance(locked, 90)).projected.mean).toBe(78603569);
+});
+test("即使现金未变，错记营收也不能出具季报", () => {
+  const done = advance(approve(draft()), 90);
+  done.events[0]!.ledger.revenue += 1;
+  expect(() => report(done)).toThrow("重放与逐日总账不一致");
+});

@@ -43,3 +43,9 @@ const report = evaluate(decision, 42);
 3. compare 对同一个种子独立跑三个世界，使用 A 估计反事实损失。batch 逐种子配对并统计。日事件保留所有报价、分客群成交、外部选择、停房、账目和余额，便于独立复算。
 
 当前按天同步执行，单次 run 事件内存随天数线性增长。批量实验按种子归约为摘要。未来接入触控端前应测量主线程开销。
+
+## 002 浏览器层
+
+- scripts/write-forecasts.ts 在构建时从三套公开规则生成 web/outlooks.json。src/desk.ts 检查规则匹配，确认时复制预测并创建正式世界。advance 逐日结算，到 90 日停止。
+- web/main.ts 处理触控和展示，web/map.ts 提供内嵌的虚构商圈示意，web/style.css 支持单栏、分栏和深色模式。页面状态只驻留内存。季报按发生的事件累加收支，使用同种子重放对账并生成 A 对照。
+- scripts/standalone.ts 把静态资源内嵌到 dist/ATLAS-002.html。scripts/touch.ts 使用开发依赖 playwright-core 与已安装的 Chromium 测试两个构建入口，无需线上服务。

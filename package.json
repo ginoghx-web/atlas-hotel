@@ -13,12 +13,14 @@
     "experiment": "node scripts/experiment.ts",
     "dev": "node scripts/write-forecasts.ts && vite --host 127.0.0.1",
     "build": "node scripts/write-forecasts.ts && vite build --base=./ && node scripts/standalone.ts",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "test:touch": "npm run build && node scripts/touch.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "5.9",
     "typescript-eslint": "^8.77.0",

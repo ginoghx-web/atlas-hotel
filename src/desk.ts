@@ -46,7 +46,7 @@ export function newDesk(
     selected: outlook.recommended,
     action: "draft",
     seed,
-    outlook,
+    outlook: structuredClone(outlook),
     world: null,
     events: [],
     brand: { ...brand },
@@ -69,6 +69,7 @@ export function approve(s: Session, delegated = false): Session {
   return {
     ...s,
     selected: decision.selected,
+    outlook: decision.snapshot,
     action: delegated ? "delegated" : "chosen",
     world: createWorld(
       decision.selected,
@@ -96,9 +97,23 @@ export function report(s: Session) {
   const counterfactual = compare(s.seed, s.outlook.rules, s.outlook.days);
   const baseline = counterfactual[0]!;
   const selected = counterfactual.find((x) => x.plan === s.selected)!;
-  const actual = s.events.reduce((a, e) => a + e.ledger.cashFlow, 0);
+  // 季报的实际值直接来自当局账本，模拟重放只用于核对和对照。
+  const sum = (value: (e: Event) => number) =>
+    s.events.reduce((a, e) => a + value(e), 0);
+  const ledger = {
+    revenue: sum((e) => e.ledger.revenue),
+    variable: sum((e) => e.ledger.variable),
+    fixed: sum((e) => e.ledger.fixed),
+    profit: sum((e) => e.ledger.profit),
+    investment: sum((e) => e.ledger.investment),
+    cashFlow: sum((e) => e.ledger.cashFlow),
+  };
+  const actual = ledger.cashFlow;
   if (
-    actual !== selected.cashFlow ||
+    s.events.length !== s.world.day ||
+    Object.entries(ledger).some(
+      ([k, v]) => selected[k as keyof typeof ledger] !== v,
+    ) ||
     s.world.cash - s.outlook.rules.openingCash !== actual
   )
     throw new Error("重放与逐日总账不一致");
@@ -106,7 +121,7 @@ export function report(s: Session) {
     (x) => x.plan === s.selected,
   )!.cashFlow;
   return {
-    selected,
+    selected: { ...selected, ...ledger },
     baseline,
     projected,
     gap: actual - projected.mean,

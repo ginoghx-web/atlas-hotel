@@ -16,7 +16,9 @@ npm run preview
 
 打开终端打印的本机地址。或者仅拿到 dist 时在该目录使用 `python3 -m http.server 4173 --bind 127.0.0.1`，用浏览器打开 `http://127.0.0.1:4173/`。源代码需 Node.js 24；部署不是试玩的必要条件。不要将本项目或其源码直接发布到互联网。
 
-[第一次试玩与验收记录](docs/PLAYTEST-002.md)
+[第一次试玩与验收记录](docs/PLAYTEST-002.md) · [设计决策记录](docs/DESIGN.md)
+
+自动触控检查使用本机已安装的 Chromium。执行 `CHROMIUM_PATH=/usr/bin/chromium npm run test:touch`，按实际安装路径调整。该命令会重建页面并启动临时本地服务。
 
 ## 001-R1 的批量研究工具
 
