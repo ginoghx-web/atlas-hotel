@@ -465,3 +465,59 @@ header svg {
     color: var(--ink);
   }
 }
+.note {
+  background: var(--soft);
+  padding: clamp(13px, 2vw, 21px);
+  border-radius: 8px;
+  line-height: 1.65;
+  margin: 14px 0;
+}
+.note strong {
+  font-size: 1.08rem;
+}
+.note p {
+  margin: 5px 0 0;
+}
+.advice,
+.hint,
+.goal {
+  line-height: 1.65;
+  margin: 12px 0;
+}
+.advice strong {
+  color: var(--accent);
+  margin-right: 0.4rem;
+}
+.hint {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.goal {
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  font-weight: 600;
+}
+article > details {
+  border-top: 1px solid var(--line);
+}
+article > details > summary {
+  font-weight: 500;
+  font-size: 0.94rem;
+}
+.buttons {
+  margin-top: 12px;
+}
+.goals button {
+  color: white;
+  background: var(--accent);
+}
+progress {
+  display: block;
+  height: 12px;
+  margin: 16px 0;
+}
+@media (prefers-color-scheme: dark) {
+  .advice strong {
+    color: var(--ink);
+  }
+}

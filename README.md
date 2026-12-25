@@ -36,7 +36,7 @@ npm run --silent experiment -- 30 > /tmp/atlas-30.json
 
 ## 导航
 
-- [原始需求](docs/ATLAS.md) 与 [协作规范](AGENTS.md)
+- [产品基线 v1.1 · 为安心而设计](docs/ATLAS.md) 与 [协作规范](AGENTS.md)
 - [工程结构、接口与存档边界](docs/ARCHITECTURE.md)
 - [模型、单位、手算样例与实验结果](docs/SIMULATION.md)
 - [版本记录](docs/CHANGELOG.md)

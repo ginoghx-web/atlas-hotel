@@ -79,6 +79,12 @@ export function approve(s: Session, delegated = false): Session {
     ),
   };
 }
+export function reconsider(s: Session): Session {
+  if (!s.world || s.world.day !== 0 || s.events.length)
+    throw new Error("仅可在首次结算前改选");
+  return { ...s, world: null, action: "draft" };
+}
+
 export function advance(s: Session, days: number): Session {
   if (!s.world || !Number.isInteger(days) || days < 1)
     throw new Error("先确认方案，再按日推进");
